@@ -1,0 +1,56 @@
+#Document Indexer Programming Assignment 1
+
+##Overview
+
+This program implements a concurrent document indexer in Go. 
+Given a directory path as a command-line argument, it recursively scans
+all files in the directory, and supports relevance based lookup using
+tf-idf scoring. Search terms are read from standard input.
+
+##File Overview
+`indexer.go`: Contains the complete code for the document indexer, including directory traversal, concurrent file parsing, indexing, tf-idf computation, and query handling.
+
+##Design and Implementation
+###Term Definition
+Terms are defined as lowercase words extracted using a regular expression (`splitRegex` in `indexer.go`). The regex preserves apostrophes so that contractions such as "o'er" are treated as a single term. All term processing is case-insensitive.
+###Data Structures
+The search engine state is maintained by the SearchEngine struct in `indexer.go`:
+*   `index`: maps a term to a set of document paths containing that term
+*   `docTermCounts`: maps a document path to a map of term frequencies
+*   `mu`: a mutex protecting shared state during concurrent updates
+
+In adition, the program defines the following helper structure:
+*   `Result`: a struct containing a document path and its associated tf-idf score, used to represent and sort relevance lookup results.
+
+`Result` values are created after indexing is complete and are not shared between goroutines.
+###Directory Traversal
+The function `collectFiles` recursively traverses the directory tree using `filepath.WalkDir` and collects all regular files for indexing.
+###Concurrent Indexing
+Each file is processed concurrently using one goroutine per file (see `main`in `indexer.go`). To avoid exhausting system resources such as file descriptors, a buffered channel is used as a semaphore to limit the number of concurrently open files.
+
+The maximum number of concurrently open files is determined using `runtime.NumCPU()`, ensuring that the program svalses with available system resources.
+
+##tf-idf Computation
+*   **Term Frequency (tf)** is implemented in `TermFrequency` and computes the relative frequency of a term within a document.
+*   **Inverse Document Frequency (idf)** is implemented in `InverseDocumentFrequency` and computes the logarithmic inverse document frequency using `math.Log`.
+*   **tf-id** is computed as the product of tf and idf in `TfIdf`
+
+Documents containing a given term are ranked by decreasing tf-idf score. Ties are broken lexicographically by document path to ensure deterministic output.
+
+##Query Processing
+After indexing is complete, search terms are read from standard input in `main`. For each term, `RelevanceLookup` returns all matching documents sorted by tf-idf score. Results are printed in the format specified in the assignment description.
+
+##Concurrency and Correctness
+###(a) How do you avoid data races?
+Shared data structures (`index` and `docTermCounts`) are only modified in the `AddDocument`function, which is protected by a mutex(`mu`). File parsing and term extraction are performed in goroutines using local data structures, avoiding shared mutable state.
+
+###(b) Why is the solution deadlock-free?
+The program uses a single mutex and a bounded semaphore channel. The mutex is never held while waiting on a channel, preventing cyclic waiting. Each goroutine acquires and releases the semaphore in a strict order, and every goroutine calls `wg.Done()` exactly one, guaranteeing progress and termination.
+
+###(c) How are errors handled in goroutines?
+Errors occuring during file parsing are handled locally within each goroutine and reported to standard error. A failure to parse a file does not affect the execution of other goroutines or the overall indexing process.
+
+##Notes on Choices
+*   The concurrency limit is chosen based on the number of available CPU cores using `runtime.NumCPU()`
+
+*   File paths are normalized using `filepath.ToSlash()` to ensure consistent output across operating systems.
