@@ -1,0 +1,18 @@
+AI System: ChatGPT (OpenAI)
+
+purpose:
+Used as a programming assistant during development of the document indexer.
+
+Summary of Assistance:
+- Helped explain the assignment requirements
+- Assisted with Go concurrency patterns (WaitGroup, mutex, semaphore)
+- Helped reason about tf-idf implementation
+- Reviewed and debugged code
+- Suggested code improvements
+- Assisted and spell checked README documentation
+
+Human Contribution:
+All the code was written, understood and integrated by the authors. AI did not generate a complete solution independently.
+
+Dates of Use:
+January-February 2026

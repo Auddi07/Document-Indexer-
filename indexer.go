@@ -1,3 +1,7 @@
+//This project was developed with the assistance of an AI-based programming assistant.
+// AI assistance was used to explain concepts, Go concurrency patterns,
+// and review and debug code. All code was written and integrated 
+// by the authors.
 package main
 
 import (
@@ -14,7 +18,7 @@ import (
 	"sync"
 )
 
-var splitRegex = regexp.MustCompile(`[^a-zA-Z']+`)
+var splitRegex = regexp.MustCompile(`[^a-zA-Z']+`) 
 
 type SearchEngine struct {
 	index         map[string]map[string]struct{}
@@ -207,10 +211,12 @@ func main() {
 	// 	se.AddDocument(file, terms)
 	// }
 
+
+
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for scanner.Scan() {
-		term := strings.ToLower(scanner.Text())
+		term := strings.ToLower(scanner.Text()) //Ensures case-insensitive searching
 
 		results := se.RelevanceLookup(term)
 
